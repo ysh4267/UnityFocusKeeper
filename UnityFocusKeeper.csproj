@@ -8,9 +8,9 @@
     <UseWindowsForms>true</UseWindowsForms>
     <RootNamespace>UnityFocusKeeper</RootNamespace>
     <AssemblyName>UnityFocusKeeper</AssemblyName>
-    <Version>1.1</Version>
-    <AssemblyVersion>1.1.0.0</AssemblyVersion>
-    <FileVersion>1.1.0.0</FileVersion>
+    <Version>1.2</Version>
+    <AssemblyVersion>1.2.0.0</AssemblyVersion>
+    <FileVersion>1.2.0.0</FileVersion>
     <Authors>ysh4267</Authors>
     <Description>System tray utility that keeps a Windows process believing it has focus, to avoid background throttling.</Description>
     <ApplicationManifest>app.manifest</ApplicationManifest>

@@ -53,7 +53,7 @@ internal sealed class TrayContext : ApplicationContext
             Visible = true,
             ContextMenuStrip = menu,
         };
-        _trayIcon.MouseUp += OnTrayMouseUp;
+        _trayIcon.MouseDoubleClick += OnTrayDoubleClick;
 
         _timer = new System.Windows.Forms.Timer { Interval = Math.Max(250, _config.IntervalMs) };
         _timer.Tick += (_, _) => Tick();
@@ -62,7 +62,7 @@ internal sealed class TrayContext : ApplicationContext
         Tick();
     }
 
-    private void OnTrayMouseUp(object? sender, MouseEventArgs e)
+    private void OnTrayDoubleClick(object? sender, MouseEventArgs e)
     {
         if (e.Button == MouseButtons.Left)
         {
