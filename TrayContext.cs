@@ -1,6 +1,4 @@
 using System.Diagnostics;
-using System.Drawing.Drawing2D;
-using System.Drawing.Text;
 using System.Reflection;
 
 namespace UnityFocusKeeper;
@@ -14,7 +12,7 @@ internal sealed class TrayContext : ApplicationContext
             BindingFlags.Instance | BindingFlags.NonPublic);
 
     private static readonly string AppVersion =
-        Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "1.0.0";
+        Assembly.GetExecutingAssembly().GetName().Version?.ToString(2) ?? "1.1";
 
     private readonly NotifyIcon _trayIcon;
     private readonly System.Windows.Forms.Timer _timer;
@@ -24,14 +22,14 @@ internal sealed class TrayContext : ApplicationContext
     private readonly ToolStripMenuItem _targetItem;
     private readonly ToolStripMenuItem _selectItem;
 
-    private readonly Icon _fallbackIcon;
+    private readonly Icon _appIcon;
     private Icon? _targetIcon;
     private string? _targetIconSource;
 
     public TrayContext()
     {
         _config = FocusKeeperConfig.Load();
-        _fallbackIcon = CreateFallbackIcon();
+        _appIcon = LoadEmbeddedAppIcon();
 
         _enableItem = new ToolStripMenuItem("Enable Focus Keeping") { CheckOnClick = true, Checked = _config.Enabled };
         _enableItem.Click += (_, _) => SetEnabled(_enableItem.Checked);
@@ -50,7 +48,7 @@ internal sealed class TrayContext : ApplicationContext
 
         _trayIcon = new NotifyIcon
         {
-            Icon = _fallbackIcon,
+            Icon = _appIcon,
             Text = $"{AppName} v{AppVersion}",
             Visible = true,
             ContextMenuStrip = menu,
@@ -90,7 +88,7 @@ internal sealed class TrayContext : ApplicationContext
 
         DisposeIcon(ref _targetIcon);
         _targetIconSource = null;
-        _trayIcon.Icon = _fallbackIcon;
+        _trayIcon.Icon = _appIcon;
 
         _targetItem.Text = BuildTargetLabel();
         Tick();
@@ -103,24 +101,25 @@ internal sealed class TrayContext : ApplicationContext
         _trayIcon.Icon = null;
         _trayIcon.Dispose();
         DisposeIcon(ref _targetIcon);
-        DisposeFallbackIcon();
+        _appIcon.Dispose();
         Application.Exit();
-    }
-
-    private void DisposeFallbackIcon()
-    {
-        IntPtr h = _fallbackIcon.Handle;
-        _fallbackIcon.Dispose();
-        NativeMethods.DestroyIcon(h);
     }
 
     private static void DisposeIcon(ref Icon? icon)
     {
         if (icon is null) return;
-        IntPtr h = icon.Handle;
         icon.Dispose();
-        NativeMethods.DestroyIcon(h);
         icon = null;
+    }
+
+    private static Icon LoadEmbeddedAppIcon()
+    {
+        var asm = typeof(TrayContext).Assembly;
+        const string resourceName = "UnityFocusKeeper.app.ico";
+        using Stream? stream = asm.GetManifestResourceStream(resourceName);
+        if (stream is null)
+            throw new InvalidOperationException($"Embedded icon '{resourceName}' not found in assembly.");
+        return new Icon(stream);
     }
 
     private void Tick()
@@ -179,31 +178,6 @@ internal sealed class TrayContext : ApplicationContext
         catch
         {
         }
-    }
-
-    private static Icon CreateFallbackIcon()
-    {
-        using var bmp = new Bitmap(32, 32);
-        using (var g = Graphics.FromImage(bmp))
-        {
-            g.SmoothingMode = SmoothingMode.AntiAlias;
-            g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
-
-            using var bg = new SolidBrush(Color.FromArgb(34, 34, 34));
-            g.FillRectangle(bg, 0, 0, 32, 32);
-
-            using var accent = new Pen(Color.FromArgb(0, 180, 220), 2f);
-            g.DrawRectangle(accent, 1, 1, 29, 29);
-
-            using var font = new Font("Segoe UI", 16f, FontStyle.Bold, GraphicsUnit.Pixel);
-            using var sf = new StringFormat
-            {
-                Alignment = StringAlignment.Center,
-                LineAlignment = StringAlignment.Center,
-            };
-            g.DrawString("U", font, Brushes.White, new RectangleF(0, 0, 32, 32), sf);
-        }
-        return Icon.FromHandle(bmp.GetHicon());
     }
 
     private List<(IntPtr Hwnd, string Title)> FindTargetWindows()
